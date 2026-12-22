@@ -1,0 +1,117 @@
+{
+  "name": "@mozilla/firefox-mcp",
+  "version": "0.11.2",
+  "description": "Model Context Protocol (MCP) server that lets AI agents browse the web and debug web pages with Firefox",
+  "mcpName": "io.github.mozilla/firefox-mcp",
+  "author": "Mozilla",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "firefox-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.moz.ts",
+    "build": "tsup",
+    "build:moz": "node scripts/generate-moz-package.mjs && tsup --config tsup.config.moz.ts",
+    "build:all": "npm run build && npm run build:moz",
+    "build:mcpb": "node scripts/build-mcpb.mjs",
+    "publish:moz": "node scripts/publish-moz-package.mjs",
+    "publish:compat": "node scripts/publish-compat-package.mjs",
+    "start": "node dist/index.js",
+    "setup": "node scripts/setup-mcp-config.js",
+    "docs:tools": "tsx scripts/generate-tools-doc.ts",
+    "sync:manifests": "node scripts/sync-manifest-versions.mjs",
+    "version": "npm run sync:manifests && git add -u",
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "typecheck": "tsc",
+    "typecheck:tests": "tsc -p tests/tsconfig.json",
+    "lint": "eslint src tests --ext .ts",
+    "lint:fix": "eslint src tests --ext .ts --fix",
+    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\"",
+    "check": "npm run lint:fix && npm run typecheck",
+    "check:all": "npm run check && npm run test:run && npm run build",
+    "prepublishOnly": "npm run clean && npm run build",
+    "inspector": "npx @modelcontextprotocol/inspector node dist/index.js",
+    "inspector:dev": "NODE_ENV=development npx @modelcontextprotocol/inspector npx tsx src/index.moz.ts",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:coverage": "vitest run --coverage",
+    "test:watch": "vitest watch",
+    "test:ui": "vitest --ui"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "firefox",
+    "firefox-devtools",
+    "browser-automation",
+    "webdriver-bidi",
+    "selenium",
+    "devtools",
+    "browser-testing",
+    "web-automation",
+    "claude",
+    "claude-ai",
+    "ai-agent",
+    "llm"
+  ],
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.29.0",
+    "geckodriver": "6.0.2",
+    "selenium-webdriver": "4.36.0",
+    "ws": "8.21.0",
+    "yargs": "17.7.2"
+  },
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "2.1.2",
+    "@types/jsdom": "28.0.0",
+    "@types/node": "24.1.0",
+    "@types/selenium-webdriver": "4.35.1",
+    "@types/ws": "8.18.1",
+    "@types/yargs": "17.0.32",
+    "@typescript-eslint/eslint-plugin": "8.58.0",
+    "@typescript-eslint/parser": "8.58.0",
+    "@vitest/coverage-v8": "4.1.8",
+    "@vitest/ui": "4.1.8",
+    "dotenv": "17.2.1",
+    "eslint": "8.57.1",
+    "eslint-config-prettier": "10.1.5",
+    "eslint-plugin-prettier": "5.4.0",
+    "fflate": "0.8.3",
+    "jsdom": "28.1.0",
+    "json-schema-to-ts": "^3.1.1",
+    "prettier": "3.5.3",
+    "tsup": "8.5.0",
+    "tsx": "4.21.0",
+    "typescript": "5.3.3",
+    "vitest": "4.1.8",
+    "webdriver-bidi-protocol": "^0.4.3"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "scripts"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mozilla/firefox-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mozilla/firefox-mcp/issues"
+  },
+  "homepage": "https://github.com/mozilla/firefox-mcp#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}

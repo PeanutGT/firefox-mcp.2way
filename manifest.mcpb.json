@@ -1,0 +1,38 @@
+{
+  "manifest_version": "0.3",
+  "name": "firefox-mcp",
+  "display_name": "Firefox MCP",
+  "version": "0.11.2",
+  "description": "Control Firefox for browsing, web testing, and debugging. Fill forms, capture network and console activity, take screenshots, run scripts, and profile performance. Supports Android devices.",
+  "author": {
+    "name": "Mozilla",
+    "url": "https://github.com/mozilla/firefox-mcp"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mozilla/firefox-mcp.git"
+  },
+  "homepage": "https://github.com/mozilla/firefox-mcp",
+  "license": "MIT OR Apache-2.0",
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/dist/index.js",
+        "--connect-existing",
+        "--lookup-marionette-port",
+        "--tool-preset",
+        "developer",
+        "--pref",
+        "remote.prefs.recommended=false"
+      ]
+    }
+  },
+  "compatibility": {
+    "runtimes": {
+      "node": ">=20.19.0"
+    }
+  }
+}
