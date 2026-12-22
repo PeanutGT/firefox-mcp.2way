@@ -591,6 +591,11 @@ export class FirefoxClient {
     return await this.pages.ensureCurrentContext();
   }
 
+  /** Whether a session is active, without probing or recovering it. */
+  isConnected(): boolean {
+    return this.core.isConnected();
+  }
+
   /**
    * User context the session is restricted to, or null for an unrestricted session.
    */
