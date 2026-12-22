@@ -12,6 +12,7 @@
  * dropping the tools.
  */
 
+import { module as mode } from './browser-mode.js';
 import { module as pages } from './pages.js';
 import { module as snapshot } from './snapshot.js';
 import { module as input } from './input.js';
@@ -35,6 +36,7 @@ import { module as bidi } from './bidi.js';
 export type { ToolDefinition, ToolEntry, ToolModule } from './module.js';
 
 export const MODULES = [
+  mode,
   pages,
   snapshot,
   input,
@@ -59,7 +61,7 @@ export const MODULES = [
 export const MODULE_NAMES: string[] = MODULES.map((m) => m.name);
 
 // SLIM: Minimum set of tools to navigate and browser the web efficiently.
-const SLIM = ['pages', 'snapshot', 'input', 'screenshot'];
+const SLIM = ['mode', 'pages', 'snapshot', 'input', 'screenshot'];
 // BASIC: Additional tools useful for regular web-browsing.
 const BASIC = [
   ...SLIM,

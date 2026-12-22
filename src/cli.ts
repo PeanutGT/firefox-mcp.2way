@@ -5,6 +5,7 @@
 import type { Options as YargsOptions } from 'yargs';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
+import { BROWSER_MODES } from './drivers/types.js';
 import { MODULE_NAMES, PRESET_NAMES } from './tools/index.js';
 
 /**
@@ -52,6 +53,17 @@ export function parsePrefs(prefs: string[] | undefined): Record<string, PrefValu
 }
 
 export const cliOptions = {
+  browserMode: {
+    type: 'string',
+    choices: BROWSER_MODES,
+    description:
+      'Browser mode at startup: attached (everyday Firefox, through the extension) or new (separate Firefox). Defaults to BROWSER_MODE, then attached.',
+  },
+  extensionPort: {
+    type: 'number',
+    description:
+      'Local port the Firefox extension connects to. Defaults to EXTENSION_PORT, then 8089.',
+  },
   firefoxPath: {
     type: 'string',
     description: 'Path to Firefox executable (optional, uses system Firefox if not specified)',

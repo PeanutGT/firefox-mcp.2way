@@ -13,6 +13,7 @@ the Mozilla-internal build; the public package drops both.
 
 | Module                    | Tools | slim | basic | developer | mozilla | all |
 | ------------------------- | ----- | ---- | ----- | --------- | ------- | --- |
+| `mode`                    | 2     | yes  | yes   | yes       | yes     | yes |
 | `pages`                   | 6     | yes  | yes   | yes       | yes     | yes |
 | `snapshot`                | 4     | yes  | yes   | yes       | yes     | yes |
 | `input`                   | 8     | yes  | yes   | yes       | yes     | yes |
@@ -56,6 +57,7 @@ accepted paths.
 
 ## Contents
 
+- [mode](#mode): Choose between the user's everyday Firefox and a separate clean one.
 - [pages](#pages): Open, navigate, select, and close pages.
 - [snapshot](#snapshot): Capture accessibility/DOM snapshots and resolve UIDs.
 - [input](#input): Interact with the page via UID-based clicks, typing, key presses, drag, and uploads.
@@ -75,6 +77,26 @@ accepted paths.
 - [prefs](#prefs): Get and set Firefox preferences.
 - [privileged](#privileged): Access privileged ("chrome") browsing contexts.
 - [bidi](#bidi): Send raw WebDriver BiDi commands.
+
+## mode
+
+Choose between the user's everyday Firefox and a separate clean one.
+
+### `switch_browser_mode`
+
+Choose which browser the tools control: 'attached' is the user's everyday Firefox with its logins, 'new' is a clean separate Firefox. Page numbers and UIDs differ between modes. If the switch fails, the mode does not change.
+
+Parameters:
+
+- `mode` (`attached` | `new`, required) - Mode to switch to
+
+### `get_browser_status`
+
+_Read-only._
+
+Show the current browser mode and whether each browser is connected.
+
+No parameters.
 
 ## pages
 

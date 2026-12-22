@@ -1,4 +1,6 @@
 export interface PageInfo {
+  /** Number to show for the page. Defaults to its position in the list. */
+  index?: number;
   title?: string;
   url?: string;
 }
@@ -10,13 +12,15 @@ export function formatPageLine(page: PageInfo, idx: number, selectedIdx: number 
   return `${marker}[${idx}] ${title} (${url})`;
 }
 
-export function formatPageList(pages: PageInfo[], selectedIdx: number | null): string {
+export function formatPageList(
+  pages: PageInfo[],
+  selectedIdx: number | null,
+  noSelection = 'privileged context'
+): string {
   if (pages.length === 0) {
     return 'No pages';
   }
-  const lines: string[] = [
-    `${pages.length} pages (selected: ${selectedIdx ?? 'privileged context'})`,
-  ];
-  pages.forEach((page, idx) => lines.push(formatPageLine(page, idx, selectedIdx)));
+  const lines: string[] = [`${pages.length} pages (selected: ${selectedIdx ?? noSelection})`];
+  pages.forEach((page, idx) => lines.push(formatPageLine(page, page.index ?? idx, selectedIdx)));
   return lines.join('\n');
 }

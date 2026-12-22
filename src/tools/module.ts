@@ -7,6 +7,7 @@
  */
 
 import type { BrowsingContext } from 'webdriver-bidi-protocol';
+import { getDriverManager } from '../drivers/index.js';
 import type { FirefoxDevTools } from '../firefox/index.js';
 import type { McpToolResponse } from '../types/common.js';
 import type { ToolArgsOf } from '../types/tool-args.js';
@@ -53,6 +54,12 @@ export interface ToolOptions {
    * Set by hand: keep in sync with the commands Firefox allows in such sessions.
    */
   unavailableInRestrictedSession?: boolean;
+  /**
+   * The tool works in attached mode, through BrowserDriver. Tools without it are
+   * refused in that mode, so that they never start a second Firefox behind the
+   * user's back.
+   */
+  supportsAttachedMode?: boolean;
 }
 
 export interface ToolEntry<D extends ToolDefinition = ToolDefinition> extends ToolOptions {
@@ -118,7 +125,8 @@ export function defineToolHandler(
   return async (input: unknown): Promise<McpToolResponse> => {
     const args: unknown = input ?? {};
     try {
-      if (blockedByDialog) {
+      // The extension cannot see dialogs, so attached mode has nothing to check.
+      if (blockedByDialog && getDriverManager().getMode() === 'new') {
         const { getFirefox } = await import('../index.js');
         const firefox = await getFirefox();
         const dialog = firefox.getCurrentDialog();
@@ -191,6 +199,7 @@ export function defineModule<const T extends ToolPairs>(
       ...(config.unavailableInRestrictedSession || options?.unavailableInRestrictedSession
         ? { unavailableInRestrictedSession: true }
         : {}),
+      ...(options?.supportsAttachedMode ? { supportsAttachedMode: true } : {}),
     })) as EntriesOf<T>,
   };
 }

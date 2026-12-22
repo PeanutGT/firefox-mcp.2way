@@ -5,6 +5,7 @@
 import { successResponse } from '../utils/response-helpers.js';
 import { handleUidError } from '../utils/uid-helpers.js';
 import { saveOutput } from '../utils/save-output.js';
+import { getDriver } from '../drivers/index.js';
 import { defineModule, defineToolHandler, type ToolDefinition } from './module.js';
 import type { McpToolResponse } from '../types/common.js';
 
@@ -85,10 +86,7 @@ export const handleScreenshotPage = defineToolHandler<typeof screenshotPageTool>
   async function handleScreenshotPage(args): Promise<McpToolResponse> {
     const { fullPage, saveTo } = args;
 
-    const { getFirefox } = await import('../index.js');
-    const firefox = await getFirefox();
-
-    const base64Png = await firefox.takeScreenshotPage(fullPage === true);
+    const base64Png = await getDriver().captureScreenshot({ fullPage });
 
     if (!base64Png || typeof base64Png !== 'string') {
       throw new Error('Invalid screenshot data');
@@ -111,11 +109,8 @@ export const handleScreenshotByUid = defineToolHandler<typeof screenshotByUidToo
       throw new Error('uid required');
     }
 
-    const { getFirefox } = await import('../index.js');
-    const firefox = await getFirefox();
-
     try {
-      const base64Png = await firefox.takeScreenshotByUid(uid);
+      const base64Png = await getDriver().captureScreenshot({ uid });
 
       if (!base64Png || typeof base64Png !== 'string') {
         throw new Error('Invalid screenshot data');
@@ -137,7 +132,7 @@ export const module = defineModule({
   name: 'screenshot',
   description: 'Capture screenshots of the page or specific elements.',
   tools: [
-    [screenshotPageTool, handleScreenshotPage],
-    [screenshotByUidTool, handleScreenshotByUid],
+    [screenshotPageTool, handleScreenshotPage, { supportsAttachedMode: true }],
+    [screenshotByUidTool, handleScreenshotByUid, { supportsAttachedMode: true }],
   ],
 });

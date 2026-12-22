@@ -5,6 +5,7 @@
 
 import { successResponse, truncateText, TOKEN_LIMITS } from '../utils/response-helpers.js';
 import { handleUidError } from '../utils/uid-helpers.js';
+import { getDriver } from '../drivers/index.js';
 import { defineModule, defineToolHandler, type ToolDefinition } from './module.js';
 import type { McpToolResponse } from '../types/common.js';
 
@@ -210,11 +211,8 @@ export const handleClickByUid = defineToolHandler<typeof clickByUidTool>(
       throw new Error('uid parameter is required and must be a string');
     }
 
-    const { getFirefox } = await import('../index.js');
-    const firefox = await getFirefox();
-
     try {
-      await firefox.clickByUid(uid, dblClick);
+      await getDriver().clickByUid(uid, dblClick);
       return successResponse(`${dblClick ? 'dblclick' : 'click'} ${uid}`);
     } catch (error) {
       throw handleUidError(error as Error, uid);
@@ -254,11 +252,8 @@ export const handleFillByUid = defineToolHandler<typeof fillByUidTool>(
       throw new Error('value parameter is required and must be a string');
     }
 
-    const { getFirefox } = await import('../index.js');
-    const firefox = await getFirefox();
-
     try {
-      await firefox.fillByUid(uid, value);
+      await getDriver().fillByUid(uid, value);
       return successResponse(`fill ${uid}`);
     } catch (error) {
       throw handleUidError(error as Error, uid);
@@ -313,11 +308,8 @@ export const handleFillFormByUid = defineToolHandler<typeof fillFormByUidTool>(
       }
     }
 
-    const { getFirefox } = await import('../index.js');
-    const firefox = await getFirefox();
-
     try {
-      await firefox.fillFormByUid(elements);
+      await getDriver().fillFormByUid(elements);
       return successResponse(`filled ${elements.length} fields`);
     } catch (error) {
       const errorMsg = (error as Error).message;
@@ -441,11 +433,11 @@ export const module = defineModule({
   description:
     'Interact with the page via UID-based clicks, typing, key presses, drag, and uploads.',
   tools: [
-    [clickByUidTool, handleClickByUid],
+    [clickByUidTool, handleClickByUid, { supportsAttachedMode: true }],
     [hoverByUidTool, handleHoverByUid],
-    [fillByUidTool, handleFillByUid],
+    [fillByUidTool, handleFillByUid, { supportsAttachedMode: true }],
     [dragByUidToUidTool, handleDragByUidToUid],
-    [fillFormByUidTool, handleFillFormByUid],
+    [fillFormByUidTool, handleFillFormByUid, { supportsAttachedMode: true }],
     [uploadFileByUidTool, handleUploadFileByUid],
     [pressKeyTool, handlePressKey],
     [typeTextTool, handleTypeText],

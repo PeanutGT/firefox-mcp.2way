@@ -15,6 +15,7 @@ import {
 import type { McpToolResponse } from '../types/common.js';
 import { ToolArgsOf } from '../types/tool-args.js';
 import { formatPageList } from '../utils/page-list.js';
+import { getDriver } from '../drivers/index.js';
 
 const DEFAULT_MAX_CONTENT_CHARS = 20_000;
 
@@ -190,14 +191,12 @@ export const getPageTextTool = {
 // Handlers
 export const handleListPages = defineToolHandler<typeof listPagesTool>(
   async function handleListPages(_args): Promise<McpToolResponse> {
-    const { getFirefox } = await import('../index.js');
-    const firefox = await getFirefox();
+    const driver = getDriver();
+    const { tabs, selectedIdx } = await driver.listTabs();
 
-    await firefox.refreshTabs();
-    const tabs = firefox.getTabs();
-    const selectedIdx = firefox.getSelectedTabIdx();
-
-    return successResponse(formatPageList(tabs, selectedIdx));
+    return successResponse(
+      formatPageList(tabs, selectedIdx, driver.mode === 'attached' ? 'none' : undefined)
+    );
   },
   false
 );
@@ -210,10 +209,7 @@ export const handleNewPage = defineToolHandler<typeof newPageTool>(
 
     const waitFor = parseWait(wait);
 
-    const { getFirefox } = await import('../index.js');
-    const firefox = await getFirefox();
-
-    const newIdx = await firefox.createNewPage(url, waitFor);
+    const newIdx = await getDriver().openTab(url, waitFor);
 
     return successResponse(`new page [${newIdx}] → ${url}${waitSuffix(waitFor)}`);
   }
@@ -227,19 +223,14 @@ export const handleNavigatePage = defineToolHandler<typeof navigatePageTool>(
 
     const waitFor = parseWait(wait);
 
-    const { getFirefox } = await import('../index.js');
-    const firefox = await getFirefox();
+    const driver = getDriver();
+    const { tabs, selectedIdx } = await driver.listTabs();
 
-    // Refresh tabs to get latest list
-    await firefox.refreshTabs();
-    const tabs = firefox.getTabs();
-    const selectedIdx = firefox.getSelectedTabIdx();
-
-    if (selectedIdx !== null && !tabs[selectedIdx]) {
+    if (selectedIdx !== null && !tabs.some((tab) => tab.index === selectedIdx)) {
       throw new Error('No page selected');
     }
 
-    await firefox.navigate(url, waitFor);
+    await driver.navigate(url, waitFor);
 
     const target = selectedIdx === null ? 'privileged context' : `[${selectedIdx}]`;
     return successResponse(`${target} → ${url}${waitSuffix(waitFor)}`);
@@ -250,12 +241,8 @@ export const handleSelectPage = defineToolHandler<typeof selectPageTool>(
   async function handleSelectPage(args): Promise<McpToolResponse> {
     const { pageIdx, url, title } = args;
 
-    const { getFirefox } = await import('../index.js');
-    const firefox = await getFirefox();
-
-    // Refresh tabs to get latest list
-    await firefox.refreshTabs();
-    const tabs = firefox.getTabs();
+    const driver = getDriver();
+    const { tabs } = await driver.listTabs();
 
     let selectedIdx: number;
 
@@ -266,31 +253,31 @@ export const handleSelectPage = defineToolHandler<typeof selectPageTool>(
     // Priority 2: Select by URL pattern
     else if (url && typeof url === 'string') {
       const urlLower = url.toLowerCase();
-      const foundIdx = tabs.findIndex((tab) => tab.url?.toLowerCase().includes(urlLower));
-      if (foundIdx === -1) {
+      const found = tabs.find((tab) => tab.url?.toLowerCase().includes(urlLower));
+      if (!found) {
         throw new Error(`No page matching URL "${url}"`);
       }
-      selectedIdx = foundIdx;
+      selectedIdx = found.index;
     }
     // Priority 3: Select by title pattern
     else if (title && typeof title === 'string') {
       const titleLower = title.toLowerCase();
-      const foundIdx = tabs.findIndex((tab) => tab.title?.toLowerCase().includes(titleLower));
-      if (foundIdx === -1) {
+      const found = tabs.find((tab) => tab.title?.toLowerCase().includes(titleLower));
+      if (!found) {
         throw new Error(`No page matching title "${title}"`);
       }
-      selectedIdx = foundIdx;
+      selectedIdx = found.index;
     } else {
       throw new Error('Provide pageIdx, url, or title');
     }
 
     // Validate the selected index
-    if (!tabs[selectedIdx]) {
+    if (!tabs.some((tab) => tab.index === selectedIdx)) {
       throw new Error(`Page [${selectedIdx}] not found`);
     }
 
     // Select the tab
-    await firefox.selectTab(selectedIdx);
+    await driver.switchTab(selectedIdx);
 
     return successResponse(`selected [${selectedIdx}]`);
   },
@@ -305,19 +292,14 @@ export const handleClosePage = defineToolHandler<typeof closePageTool>(
       throw new Error('pageIdx parameter is required and must be a number');
     }
 
-    const { getFirefox } = await import('../index.js');
-    const firefox = await getFirefox();
+    const driver = getDriver();
+    const { tabs } = await driver.listTabs();
 
-    // Refresh tabs to get latest list
-    await firefox.refreshTabs();
-    const tabs = firefox.getTabs();
-    const pageToClose = tabs[pageIdx];
-
-    if (!pageToClose) {
+    if (!tabs.some((tab) => tab.index === pageIdx)) {
       throw new Error(`Page with index ${pageIdx} not found`);
     }
 
-    await firefox.closeTab(pageIdx);
+    await driver.closeTab(pageIdx);
 
     return successResponse(`closed [${pageIdx}]`);
   }
@@ -361,14 +343,9 @@ async function respondWithContent(
 
 export const handleGetPageText = defineToolHandler<typeof getPageTextTool>(
   async function handleGetPageText(args): Promise<McpToolResponse> {
-    const { getFirefox } = await import('../index.js');
-    const firefox = await getFirefox();
+    const text = await getDriver().getPageContent();
 
-    const text = (await firefox.evaluate(
-      'document.body ? document.body.innerText : document.documentElement.innerText'
-    )) as string | null | undefined;
-
-    return respondWithContent(text ?? '', args, 'page-text', 'txt');
+    return respondWithContent(text, args, 'page-text', 'txt');
   },
   false
 );
@@ -377,11 +354,11 @@ export const module = defineModule({
   name: 'pages',
   description: 'Open, navigate, select, and close pages.',
   tools: [
-    [listPagesTool, handleListPages],
-    [newPageTool, handleNewPage],
-    [navigatePageTool, handleNavigatePage],
-    [selectPageTool, handleSelectPage],
-    [closePageTool, handleClosePage],
-    [getPageTextTool, handleGetPageText],
+    [listPagesTool, handleListPages, { supportsAttachedMode: true }],
+    [newPageTool, handleNewPage, { supportsAttachedMode: true }],
+    [navigatePageTool, handleNavigatePage, { supportsAttachedMode: true }],
+    [selectPageTool, handleSelectPage, { supportsAttachedMode: true }],
+    [closePageTool, handleClosePage, { supportsAttachedMode: true }],
+    [getPageTextTool, handleGetPageText, { supportsAttachedMode: true }],
   ],
 });

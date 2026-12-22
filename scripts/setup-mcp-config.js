@@ -138,7 +138,7 @@ async function main() {
     mcpServers: {
       'firefox': {
         command: finalNodePath,
-        args: [distIndexPath, '--headless=' + (headless.toLowerCase() === 'y' ? 'true' : 'false'), '--viewport=' + viewport],
+        args: [distIndexPath, '--browser-mode=new', '--headless=' + (headless.toLowerCase() === 'y' ? 'true' : 'false'), '--viewport=' + viewport],
       },
     },
   };

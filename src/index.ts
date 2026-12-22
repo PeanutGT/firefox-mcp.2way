@@ -17,6 +17,7 @@ import { defaultProfileDir, migrateHomeRoot } from './utils/paths.js';
 import type { parseArguments } from './cli.js';
 import { FirefoxDevTools } from './firefox/index.js';
 import type { FirefoxLaunchOptions } from './firefox/types.js';
+import { configureDrivers, resolveDriverSettings } from './drivers/index.js';
 import { buildToolset } from './tools/registry.js';
 import { errorResponse } from './utils/response-helpers.js';
 
@@ -206,6 +207,14 @@ export async function run(
 
   migrateHomeRoot();
 
+  const driverManager = configureDrivers(
+    resolveDriverSettings(process.env, {
+      browserMode: args.browserMode,
+      extensionPort: args.extensionPort,
+    })
+  );
+  log(`Browser mode: ${driverManager.getMode()}`);
+
   // Resolve which tool modules to expose from --tools / --tool-preset (applying
   // deprecated flags and the privileged capability gate) and build their tools.
   const {
@@ -214,6 +223,7 @@ export async function run(
     toolDefinitions: allTools,
     handlers: toolHandlers,
     unavailableInRestrictedSession,
+    supportsAttachedMode,
     instructions,
   } = buildToolset({
     tools: args.tools,
@@ -287,6 +297,14 @@ export async function run(
       throw new Error(`Unknown tool: ${name}`);
     }
 
+    if (driverManager.getMode() === 'attached' && !supportsAttachedMode.has(name)) {
+      return errorResponse(
+        `${name} is not available in attached mode. It only works in the separate Firefox of mode ` +
+          '"new", which does not share the logins and tabs of the user. Use switch_browser_mode ' +
+          'if that is acceptable for the task.'
+      );
+    }
+
     clearTimeout(idleTimer);
     idleTimer = undefined;
     activeCalls++;
@@ -357,7 +375,7 @@ export async function run(
     shuttingDown = true;
     clearTimeout(idleTimer);
     await disconnecting;
-    await resetFirefox();
+    await driverManager.close();
     await mcpServer.close();
     await flushLogs().catch(() => {});
     process.exit(0);

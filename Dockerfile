@@ -52,6 +52,7 @@ USER nodejs
 ENV NODE_ENV=production \
     RDP_HOST=127.0.0.1 \
     RDP_PORT=6000 \
+    BROWSER_MODE=new \
     FIREFOX_HEADLESS=true \
     AUTO_LAUNCH_FIREFOX=false \
     VIEWPORT=1280x720

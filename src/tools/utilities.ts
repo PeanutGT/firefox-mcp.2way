@@ -3,6 +3,7 @@
  */
 
 import { successResponse } from '../utils/response-helpers.js';
+import { getDriver } from '../drivers/index.js';
 import { defineModule, defineToolHandler, type ToolDefinition } from './module.js';
 import type { McpToolResponse } from '../types/common.js';
 
@@ -119,14 +120,7 @@ export const handleNavigateHistory = defineToolHandler<typeof navigateHistoryToo
       throw new Error('direction parameter is required and must be "back" or "forward"');
     }
 
-    const { getFirefox } = await import('../index.js');
-    const firefox = await getFirefox();
-
-    if (direction === 'back') {
-      await firefox.navigateBack();
-    } else {
-      await firefox.navigateForward();
-    }
+    await getDriver().navigateHistory(direction);
 
     return successResponse(`${direction}`);
   }
@@ -161,7 +155,7 @@ export const module = defineModule({
   tools: [
     [acceptDialogTool, handleAcceptDialog],
     [dismissDialogTool, handleDismissDialog],
-    [navigateHistoryTool, handleNavigateHistory],
+    [navigateHistoryTool, handleNavigateHistory, { supportsAttachedMode: true }],
     [setViewportSizeTool, handleSetViewportSize],
   ],
 });

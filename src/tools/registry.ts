@@ -26,6 +26,8 @@ export interface Toolset {
   handlers: Map<string, ToolHandler>;
   /** Tools to hide when the session is restricted to a container. */
   unavailableInRestrictedSession: Set<string>;
+  /** Tools which work in attached mode. */
+  supportsAttachedMode: Set<string>;
   instructions: string;
 }
 
@@ -44,7 +46,8 @@ const mozBuildModuleNames = new Set(
  */
 export function buildToolset(options: ToolsetOptions): Toolset {
   const { moduleNames, warnings } = selectModules(options);
-  const { toolDefinitions, handlers, unavailableInRestrictedSession } = collectTools(moduleNames);
+  const { toolDefinitions, handlers, unavailableInRestrictedSession, supportsAttachedMode } =
+    collectTools(moduleNames);
   const instructions = buildInstructions(moduleNames, new Set(handlers.keys()));
   return {
     moduleNames,
@@ -52,6 +55,7 @@ export function buildToolset(options: ToolsetOptions): Toolset {
     toolDefinitions,
     handlers,
     unavailableInRestrictedSession,
+    supportsAttachedMode,
     instructions,
   };
 }
@@ -150,11 +154,13 @@ function collectTools(moduleNames: string[]): {
   toolDefinitions: ToolDefinition[];
   handlers: Map<string, ToolHandler>;
   unavailableInRestrictedSession: Set<string>;
+  supportsAttachedMode: Set<string>;
 } {
   const byName = new Map(MODULES.map((m) => [m.name, m]));
   const toolDefinitions: ToolDefinition[] = [];
   const handlers = new Map<string, ToolHandler>();
   const unavailableInRestrictedSession = new Set<string>();
+  const supportsAttachedMode = new Set<string>();
 
   for (const name of moduleNames) {
     const module = byName.get(name);
@@ -167,8 +173,11 @@ function collectTools(moduleNames: string[]): {
       if (entry.unavailableInRestrictedSession) {
         unavailableInRestrictedSession.add(entry.definition.name);
       }
+      if (entry.supportsAttachedMode) {
+        supportsAttachedMode.add(entry.definition.name);
+      }
     }
   }
 
-  return { toolDefinitions, handlers, unavailableInRestrictedSession };
+  return { toolDefinitions, handlers, unavailableInRestrictedSession, supportsAttachedMode };
 }

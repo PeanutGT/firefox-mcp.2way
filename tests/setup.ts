@@ -4,6 +4,10 @@
 import { beforeAll, afterAll } from 'vitest';
 import { execSync, execFileSync } from 'child_process';
 
+// Tests target the BiDi client unless they opt into attached mode. Inherited by
+// the server processes started by tests/helpers/mcp.ts.
+process.env.BROWSER_MODE ??= 'new';
+
 const isWindows = process.platform === 'win32';
 
 // Track if we're in cleanup mode

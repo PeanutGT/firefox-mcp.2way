@@ -10,6 +10,7 @@ import {
 } from '../utils/response-helpers.js';
 import { handleUidError } from '../utils/uid-helpers.js';
 import { saveOutput } from '../utils/save-output.js';
+import { getDriver } from '../drivers/index.js';
 import { defineModule, defineToolHandler, type ToolDefinition } from './module.js';
 import type { McpToolResponse } from '../types/common.js';
 
@@ -147,35 +148,16 @@ export const handleTakeSnapshot = defineToolHandler<typeof takeSnapshotTool>(
       );
       const wasCapped = requestedMaxLines > TOKEN_LIMITS.MAX_SNAPSHOT_LINES_CAP;
 
-      const { getFirefox } = await import('../index.js');
-      const firefox = await getFirefox();
-
-      // Pass snapshot options to manager
-      const snapshotOptions: any = {};
-      if (includeAll) {
-        snapshotOptions.includeAll = includeAll;
-      }
-      if (selector) {
-        snapshotOptions.selector = selector;
-      }
-      const snapshot = await firefox.takeSnapshot(
-        Object.keys(snapshotOptions).length > 0 ? snapshotOptions : undefined
-      );
-
-      // Import formatter to apply custom options
-      const { formatSnapshotTree } = await import('../firefox/snapshot/formatter.js');
-      const options: any = {
+      const snapshot = await getDriver().takeSnapshot({
         includeAttributes,
         includeText,
-      };
-      if (maxDepth !== undefined) {
-        options.maxDepth = maxDepth;
-      }
-      // A saved snapshot is the complete tree, so keep attribute values untruncated.
-      if (saveTo) {
-        options.maxAttrLength = Infinity;
-      }
-      const formattedText = formatSnapshotTree(snapshot.json.root, 0, options);
+        includeAll,
+        maxDepth,
+        selector,
+        // A saved snapshot is the complete tree, so keep attribute values untruncated.
+        untruncated: Boolean(saveTo),
+      });
+      const formattedText = snapshot.text;
 
       if (saveTo) {
         const saved = await saveOutput(
@@ -185,7 +167,7 @@ export const handleTakeSnapshot = defineToolHandler<typeof takeSnapshotTool>(
           'txt'
         );
         let output = `Snapshot saved to: ${saved.path} (${(saved.bytes / 1024).toFixed(1)}KB)`;
-        if (snapshot.json.truncated) {
+        if (snapshot.truncated) {
           output += ' [DOM truncated]';
         }
         const excerpt = previewExcerpt(formattedText, preview);
@@ -212,7 +194,7 @@ export const handleTakeSnapshot = defineToolHandler<typeof takeSnapshotTool>(
       if (wasCapped) {
         output += ` [maxLines capped: ${TOKEN_LIMITS.MAX_SNAPSHOT_LINES_CAP}]`;
       }
-      if (snapshot.json.truncated) {
+      if (snapshot.truncated) {
         output += ' [DOM truncated]';
       }
       output += '\n\n';
@@ -280,10 +262,7 @@ export const handleWaitFor = defineToolHandler<typeof waitForTool>(
       throw new Error('selector parameter must be a non-empty string');
     }
 
-    const { getFirefox } = await import('../index.js');
-    const firefox = await getFirefox();
-
-    const waited = await firefox.waitFor({
+    const waited = await getDriver().waitFor({
       text,
       selector,
       gone,
@@ -310,9 +289,9 @@ export const module = defineModule({
   name: 'snapshot',
   description: 'Capture accessibility/DOM snapshots and resolve UIDs.',
   tools: [
-    [takeSnapshotTool, handleTakeSnapshot],
+    [takeSnapshotTool, handleTakeSnapshot, { supportsAttachedMode: true }],
     [resolveUidToSelectorTool, handleResolveUidToSelector],
-    [waitForTool, handleWaitFor],
+    [waitForTool, handleWaitFor, { supportsAttachedMode: true }],
     [clearSnapshotTool, handleClearSnapshot],
   ],
 });
