@@ -105,12 +105,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mozilla/firefox-mcp.git"
+    "url": "git+https://github.com/PeanutGT/firefox-mcp.2way.git"
   },
   "bugs": {
-    "url": "https://github.com/mozilla/firefox-mcp/issues"
+    "url": "https://github.com/PeanutGT/firefox-mcp.2way/issues"
   },
-  "homepage": "https://github.com/mozilla/firefox-mcp#readme",
+  "homepage": "https://github.com/PeanutGT/firefox-mcp.2way#readme",
   "publishConfig": {
     "access": "public"
   }

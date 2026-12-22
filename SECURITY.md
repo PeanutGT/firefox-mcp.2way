@@ -2,7 +2,9 @@
 
 ## Reporting Security Issues
 
-Please report security vulnerabilities through [Bugzilla](https://bugzilla.mozilla.org/enter_bug.cgi?format=__default__&product=Developer%20Infrastructure&component=Firefox%20MCP).
+Report problems with this project in [its issue tracker](https://github.com/PeanutGT/firefox-mcp.2way/issues). Issues are public, so do not include details that would let someone exploit the problem: ask for a private way to share them.
+
+If the problem also exists in Mozilla's original [firefox-mcp](https://github.com/mozilla/firefox-mcp), report it to Mozilla through [Bugzilla](https://bugzilla.mozilla.org/enter_bug.cgi?format=__default__&product=Developer%20Infrastructure&component=Firefox%20MCP).
 
 ## Prompt Injection
 

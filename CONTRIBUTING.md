@@ -2,11 +2,7 @@
 
 ## Issues
 
-Issues are tracked on [Bugzilla](https://bugzilla.mozilla.org) under **product: Developer Infrastructure**, **component: Firefox MCP**.
-
-- [File a new issue](https://bugzilla.mozilla.org/enter_bug.cgi?format=__default__&product=Developer%20Infrastructure&component=Firefox%20MCP)
-
-For questions and discussion, join the [#firefox-mcp Matrix room](https://chat.mozilla.org/#/room/#firefox-mcp:mozilla.org).
+Issues are tracked [on GitHub](https://github.com/PeanutGT/firefox-mcp.2way/issues). Please do not report problems with this project to Mozilla, unless they also exist in the original [firefox-mcp](https://github.com/mozilla/firefox-mcp).
 
 ## Local development
 

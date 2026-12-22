@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Changes of Firefox MCP 2way, based on Mozilla's firefox-mcp 0.11.2. The entries of 0.11.2 and earlier are Mozilla's.
+
+### Added
+- New `attached` browser mode, which controls the everyday Firefox of the user through the Firefox extension in `extension/`
+- New `switch_browser_mode` and `get_browser_status` tools
+- New `--browser-mode` and `--extension-port` options, and the `BROWSER_MODE`, `EXTENSION_PORT`, `EXTENSION_SECRET` and `EXTENSION_BLOCKED_DOMAINS` environment variables
+
+### Changed
+- The server starts in `attached` mode by default. Use `--browser-mode new` for the separate Firefox of the original
+
 ## [0.11.2] - 2026-12-02
 
 ### Added
