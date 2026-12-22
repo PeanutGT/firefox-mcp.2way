@@ -18,6 +18,9 @@ Changes of Firefox MCP 2way, based on Mozilla's firefox-mcp 0.11.2. The entries 
 - The server starts in `attached` mode by default. Use `--browser-mode new` for the separate Firefox of the original
 - The package is now named `firefox-mcp-2way`, and is private so that it cannot be published to npm by accident
 
+### Fixed
+- The server no longer exits when Firefox refuses the WebDriver BiDi connection. The tool call fails with an error instead
+
 ### Removed
 - The files for publishing Mozilla's packages, and the client plugins, which installed the original server
 

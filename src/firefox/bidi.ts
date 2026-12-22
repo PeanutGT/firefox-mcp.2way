@@ -337,6 +337,12 @@ export class BiDiFacade extends EventEmitter<FirefoxEventMap> {
           resolve();
         };
         ws.on('open', onOpen);
+
+        // Without a listener, Node.js ends the whole server on a socket error.
+        ws.on('error', (error: Error) => {
+          clearTimeout(timeoutId);
+          reject(new Error(`Could not connect to Firefox: ${error.message}`));
+        });
       });
     }
 

@@ -70,13 +70,23 @@ export async function startMcpServer(serverArgs: string[] = []): Promise<McpTest
       USERPROFILE: home,
       NODE_ENV: 'production',
     },
-    stderr: 'ignore',
+    stderr: 'pipe',
+  });
+  let serverLog = '';
+  transport.stderr?.on('data', (data: Buffer) => {
+    serverLog = (serverLog + data.toString()).slice(-4000);
   });
   const client = new Client({ name: 'firefox-mcp-tests', version: '0.0.0' });
   let toolListChanges = 0;
   client.setNotificationHandler(ToolListChangedNotificationSchema, () => {
     toolListChanges++;
   });
+  let closing = false;
+  client.onclose = () => {
+    if (!closing) {
+      console.error(`The MCP server exited unexpectedly. End of its log:\n${serverLog}`);
+    }
+  };
   await client.connect(transport);
 
   return {
@@ -105,6 +115,7 @@ export async function startMcpServer(serverArgs: string[] = []): Promise<McpTest
       return client.getServerCapabilities();
     },
     async close() {
+      closing = true;
       try {
         await client.close();
       } finally {
