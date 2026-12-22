@@ -59,6 +59,19 @@ Tools that save output to disk through their `saveTo` parameter (see the [list](
 
 Combined with prompt injection, this turns a page's content into arbitrary file writes with your user's privileges — for example overwriting a shell profile or a configuration file the agent is not otherwise meant to touch.
 
+### Attached mode (`BROWSER_MODE=attached`, the default of this fork)
+
+The agent reads and controls the tabs of your everyday Firefox, with every account you are signed in to. A page which manages to manipulate the agent (see **Prompt Injection**) can make it act with those accounts.
+
+What the implementation protects:
+
+- The WebSocket server listens on `127.0.0.1` only, and refuses connections whose `Origin` is not a Firefox extension or whose `Host` is not the local address.
+- The server and the extension both prove that they know `EXTENSION_SECRET` (HMAC-SHA256 over nonces). The secret itself is never sent, and the extension does not obey another program listening on the port. Without a secret of at least 16 characters the server does not listen.
+- Snapshots replace the value of password, one-time code and payment card fields with `[redacted]`. The extension has no permission to read cookies, history or saved passwords, and there is no JavaScript evaluation in this mode.
+- Tools which only exist in mode `new` are refused instead of falling back to it.
+
+What it does not protect: anything visible on a page, such as an account number or a mail, is readable by the agent, and any click or form submission is possible. A program running under your user account can read the secret from the MCP client configuration. Set `EXTENSION_BLOCKED_DOMAINS` for sites the agent must never touch, and review sensitive tool calls in the MCP client rather than allowing them permanently. Code can add finer rules with `ActionGuard.use()` in `src/drivers/action-guard.ts`.
+
 ### `--connect-existing`
 
 Connects to an already-running Firefox instance instead of launching a fresh one. If that instance is your regular browser profile, the agent has access to your cookies, saved passwords, active sessions, and browsing history. Always ensure the target instance uses a dedicated profile.
