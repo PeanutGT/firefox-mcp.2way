@@ -43,7 +43,7 @@ await this.pages.navigate(startUrl); // skipped in connect-existing mode
 
 ## Configuration
 
-CLI flags and their environment variable equivalents are documented in the README. Profile path is passed via Firefox's native `--profile` argument (loaded in-place, not copied).
+CLI flags and their environment variable equivalents are documented in [new-mode.md](new-mode.md#cli-options). Profile path is passed via Firefox's native `--profile` argument (loaded in-place, not copied).
 
 ### Firefox Preferences
 

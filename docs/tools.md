@@ -3,7 +3,7 @@
 # Tool reference
 
 Tools are grouped into modules. Which modules are enabled depends on `--tool-preset` or
-`--tools`; see [Tool modules and presets](../README.md#tool-modules-and-presets) in the README.
+`--tools`; see [Tool modules and presets](new-mode.md#tool-modules-and-presets).
 
 Presets are cumulative and `basic` is the default. Privileged modules require the
 Mozilla-internal build and `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1`, moz build modules require only
@@ -38,7 +38,7 @@ the Mozilla-internal build; the public package drops both.
 
 These tools take a `saveTo` parameter that writes their output to a file. Tools with
 `preview` can also return a short excerpt of the saved output inline. See
-[Saving bulky output to disk](../README.md#saving-bulky-output-to-disk) in the README for the
+[Saving bulky output to disk](new-mode.md#saving-bulky-output-to-disk) for the
 accepted paths.
 
 | Tool                         | Module       | `preview` |
