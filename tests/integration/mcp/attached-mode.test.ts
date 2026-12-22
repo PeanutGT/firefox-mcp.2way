@@ -96,14 +96,19 @@ describe('attached mode', () => {
     optionsUrl = `moz-extension://${String(host)}/options.html`;
     await firefox.navigate(optionsUrl);
     await waitFor(async () => (await firefox.evaluate('document.readyState')) === 'complete');
+    // The extension saves a random secret on its first run, which would overwrite this one.
+    await waitFor(async () =>
+      Boolean(await firefox.evaluate("browser.storage.local.get('secret').then((s) => s.secret)"))
+    );
     await firefox.evaluate(
       `browser.storage.local.set({ port: ${port}, secret: ${JSON.stringify(secret)} })`
     );
   });
 
   afterAll(async () => {
-    await mcp?.close();
+    // Firefox first: it locks the extension file, which is in the home folder of the server.
     await closeFirefox(firefox);
+    await mcp?.close();
     await new Promise((done) => web.close(done));
     delete process.env.EXTENSION_PORT;
     delete process.env.EXTENSION_SECRET;
