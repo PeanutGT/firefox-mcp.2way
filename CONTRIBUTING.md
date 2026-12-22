@@ -53,7 +53,7 @@ See [docs/testing.md](docs/testing.md) for full details on running specific test
 
 ## CI
 
-GitHub Actions run the checks and all tests on every push to `main`. Pull requests get the checks and unit tests; add the `run-integration` label to run all tests.
+GitHub Actions run the checks and all tests on Linux and Windows, for every pull request and every push to `main`. Pushes which only change the Markdown files of the root folder are skipped.
 
 ## Code of Conduct
 
