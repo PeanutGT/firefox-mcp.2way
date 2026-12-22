@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Attached fixture</title>
+  </head>
+  <body style="height: 3000px">
+    <h1>Attached heading</h1>
+    <a href="/other.html">Other page</a>
+    <a href="/popup.html" target="_blank">New tab link</a>
+    <button id="login">Log in</button>
+    <button style="display: none">Hidden button</button>
+    <button disabled>Disabled button</button>
+    <div role="button" id="custom">Custom button</div>
+    <label>Search <input id="search" /></label>
+    <label>Password <input id="pw" type="password" value="hunter2-secret" /></label>
+    <label>Card <input id="card" autocomplete="cc-number" value="4111111111111111" /></label>
+    <select id="country" aria-label="Country">
+      <option value="tw">Taiwan</option>
+      <option value="jp">Japan</option>
+    </select>
+    <div id="editor" contenteditable="true" aria-label="Editor">old</div>
+    <div id="host"></div>
+    <iframe srcdoc="<button onclick='parent.log(`frame click`)'>Frame button</button>"></iframe>
+    <pre id="log"></pre>
+    <script>
+      function log(text) {
+        document.getElementById('log').textContent += text + '\n';
+      }
+      document.getElementById('host').attachShadow({ mode: 'open' }).innerHTML =
+        '<button>Shadow button</button>';
+      login.onclick = () => log('login click');
+      login.ondblclick = () => log('login dblclick');
+      custom.onclick = () => setTimeout(() => log('custom click'), 300);
+
+      // Same technique as React: an own property hides the prototype setter, and
+      // an input event is only a change if the tracked value differs.
+      const search = document.getElementById('search');
+      const native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+      let tracked = '';
+      Object.defineProperty(search, 'value', {
+        configurable: true,
+        get() {
+          return native.get.call(this);
+        },
+        set(value) {
+          tracked = value;
+          native.set.call(this, value);
+        },
+      });
+      search.addEventListener('input', () => {
+        if (native.get.call(search) !== tracked) {
+          tracked = native.get.call(search);
+          log(`controlled input: ${tracked}`);
+        }
+      });
+      search.addEventListener('change', () => log('search change'));
+      country.addEventListener('change', () => log(`country change: ${country.value}`));
+      editor.addEventListener('input', () => log(`editor input: ${editor.textContent}`));
+    </script>
+  </body>
+</html>

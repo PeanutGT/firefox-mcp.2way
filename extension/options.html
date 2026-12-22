@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Firefox MCP 2way 設定</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Firefox MCP 2way</h1>
+
+      <p id="status" role="status" data-state="disconnected">讀取狀態中</p>
+
+      <section id="permission" hidden>
+        <p>擴充功能尚未取得網站存取權，無法讀取或操控頁面。</p>
+        <button id="grant" type="button">允許存取網站</button>
+      </section>
+
+      <form id="settings">
+        <label for="port">WebSocket 連接埠（EXTENSION_PORT）</label>
+        <input id="port" type="number" min="1024" max="65535" required />
+
+        <label for="secret">金鑰（EXTENSION_SECRET）</label>
+        <div class="row">
+          <input
+            id="secret"
+            type="password"
+            minlength="16"
+            required
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button id="reveal" type="button">顯示</button>
+          <button id="copy" type="button">複製</button>
+        </div>
+        <p class="hint">
+          金鑰必須與 MCP Server 的環境變數相同。擁有金鑰的本機程式可以操控這個 Firefox，請勿外流。
+        </p>
+
+        <div class="row">
+          <button type="submit">儲存</button>
+          <button id="regenerate" type="button">重新產生金鑰</button>
+        </div>
+        <p id="message" role="alert"></p>
+      </form>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>
