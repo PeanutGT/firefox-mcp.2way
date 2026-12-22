@@ -9,6 +9,9 @@ const HEARTBEAT_MS = 15000;
 const HANDSHAKE_TIMEOUT_MS = 5000;
 const PAGE_LOAD_TIMEOUT_MS = 30000;
 const NAVIGATION_START_TIMEOUT_MS = 3000;
+const CLICK_START_TIMEOUT_MS = 300;
+// Below the time the server waits for the answer to a click.
+const CLICK_LOAD_TIMEOUT_MS = 8000;
 const SAME_PAGE_GRACE_MS = 1500;
 const MAX_PAGE_ATTEMPTS = 10;
 const PAGE_RETRY_MS = 200;
@@ -242,7 +245,16 @@ async function isScriptable(tabId) {
  * Resolves to false if the tab stayed on the same page.
  * @param reload The navigation leads to the URL the tab already shows
  */
-async function waitForNavigation(tabId, wait, trigger, { reload = false } = {}) {
+async function waitForNavigation(
+  tabId,
+  wait,
+  trigger,
+  {
+    reload = false,
+    startTimeoutMs = NAVIGATION_START_TIMEOUT_MS,
+    loadTimeoutMs = PAGE_LOAD_TIMEOUT_MS,
+  } = {}
+) {
   const { url: startUrl } = await getTab(tabId);
   let settle;
   let fail;
@@ -287,15 +299,16 @@ async function waitForNavigation(tabId, wait, trigger, { reload = false } = {}) 
       fail(new Error(`Tab [${tabId}] was closed while loading`));
     }
   };
-  const startTimer = setTimeout(() => started || settle(false), NAVIGATION_START_TIMEOUT_MS);
+  let startTimer = null;
   const loadTimer = setTimeout(
-    () => fail(new Error(`the page was still loading after ${PAGE_LOAD_TIMEOUT_MS / 1000} s`)),
-    PAGE_LOAD_TIMEOUT_MS
+    () => fail(new Error(`the page was still loading after ${loadTimeoutMs / 1000} s`)),
+    loadTimeoutMs
   );
   browser.tabs.onUpdated.addListener(onUpdated, { tabId, properties: ['status', 'url'] });
   browser.tabs.onRemoved.addListener(onRemoved);
   try {
     await trigger();
+    startTimer = setTimeout(() => started || settle(false), startTimeoutMs);
     return await finished;
   } finally {
     clearTimeout(startTimer);
@@ -455,10 +468,30 @@ const COMMANDS = {
     return browser.tabs.captureTab(tabId, options);
   },
 
+  /** Also waits for the page the click opens, so that the next command applies to it. */
+  async click({ tabId, ...params }) {
+    let clicked = false;
+    try {
+      await waitForNavigation(
+        tabId,
+        'interactive',
+        async () => {
+          await callPage(tabId, 'click', params);
+          clicked = true;
+        },
+        { startTimeoutMs: CLICK_START_TIMEOUT_MS, loadTimeoutMs: CLICK_LOAD_TIMEOUT_MS }
+      );
+    } catch (error) {
+      // A slow page, or a tab closed by the click, does not make the click fail.
+      if (!clicked) {
+        throw error;
+      }
+    }
+  },
+
   snapshot: pageCommand('snapshot'),
   pageText: pageCommand('pageText'),
   isPresent: pageCommand('isPresent'),
-  click: pageCommand('click'),
   fill: pageCommand('fill'),
 };
 

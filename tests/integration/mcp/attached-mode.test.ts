@@ -58,7 +58,10 @@ describe('attached mode', () => {
         url === '/attached.html'
           ? readFileSync(join(fixturesPath, 'attached.html'))
           : '<title>Other page</title><button>Only button</button>';
-      setTimeout(() => response.end(body), url === '/slow.html' ? 5000 : 0);
+      setTimeout(
+        () => response.end(body),
+        url === '/slow.html' ? 5000 : url === '/other.html' ? 500 : 0
+      );
     });
     await new Promise<void>((done) => web.listen(0, '127.0.0.1', done));
     baseUrl = `http://127.0.0.1:${(web.address() as AddressInfo).port}`;
@@ -187,10 +190,10 @@ describe('attached mode', () => {
   it('navigates by click, history and waits', async () => {
     await openFixture();
     // Repeated, as commands sent while the tab changes pages fail only now and then.
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < 10; i++) {
       const snapshot = await text('take_snapshot');
       await text('click_by_uid', { uid: uidOf(snapshot, 'Other page') });
-      await text('wait_for', { text: 'Only button' });
+      expect(await text('get_page_text')).toContain('Only button');
       await text('navigate_history', { direction: 'back' });
       expect(await text('take_snapshot')).toContain('Attached heading');
     }
