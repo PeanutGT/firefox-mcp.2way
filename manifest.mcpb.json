@@ -10,9 +10,9 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/mozilla/firefox-mcp.git"
+    "url": "https://github.com/PeanutGT/firefox-mcp.2way.git"
   },
-  "homepage": "https://github.com/mozilla/firefox-mcp",
+  "homepage": "https://github.com/PeanutGT/firefox-mcp.2way",
   "license": "MIT OR Apache-2.0",
   "server": {
     "type": "node",

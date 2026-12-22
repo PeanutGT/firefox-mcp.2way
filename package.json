@@ -1,8 +1,8 @@
 {
-  "name": "@mozilla/firefox-mcp",
+  "name": "firefox-mcp-2way",
   "version": "0.11.2",
+  "private": true,
   "description": "Model Context Protocol (MCP) server that lets AI agents browse the web and debug web pages with Firefox",
-  "mcpName": "io.github.mozilla/firefox-mcp",
   "author": "Mozilla",
   "license": "MIT OR Apache-2.0",
   "type": "module",
@@ -14,11 +14,9 @@
   "scripts": {
     "dev": "tsx watch src/index.moz.ts",
     "build": "tsup",
-    "build:moz": "node scripts/generate-moz-package.mjs && tsup --config tsup.config.moz.ts",
+    "build:moz": "tsup --config tsup.config.moz.ts",
     "build:all": "npm run build && npm run build:moz",
     "build:mcpb": "node scripts/build-mcpb.mjs",
-    "publish:moz": "node scripts/publish-moz-package.mjs",
-    "publish:compat": "node scripts/publish-compat-package.mjs",
     "start": "node dist/index.js",
     "setup": "node scripts/setup-mcp-config.js",
     "docs:tools": "tsx scripts/generate-tools-doc.ts",
@@ -33,7 +31,6 @@
     "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\"",
     "check": "npm run lint:fix && npm run typecheck",
     "check:all": "npm run check && npm run test:run && npm run build",
-    "prepublishOnly": "npm run clean && npm run build",
     "inspector": "npx @modelcontextprotocol/inspector node dist/index.js",
     "inspector:dev": "NODE_ENV=development npx @modelcontextprotocol/inspector npx tsx src/index.moz.ts",
     "test": "vitest",
@@ -110,8 +107,5 @@
   "bugs": {
     "url": "https://github.com/PeanutGT/firefox-mcp.2way/issues"
   },
-  "homepage": "https://github.com/PeanutGT/firefox-mcp.2way#readme",
-  "publishConfig": {
-    "access": "public"
-  }
+  "homepage": "https://github.com/PeanutGT/firefox-mcp.2way#readme"
 }

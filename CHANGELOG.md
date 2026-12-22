@@ -16,6 +16,10 @@ Changes of Firefox MCP 2way, based on Mozilla's firefox-mcp 0.11.2. The entries 
 
 ### Changed
 - The server starts in `attached` mode by default. Use `--browser-mode new` for the separate Firefox of the original
+- The package is now named `firefox-mcp-2way`, and is private so that it cannot be published to npm by accident
+
+### Removed
+- The files for publishing Mozilla's packages, and the client plugins, which installed the original server
 
 ## [0.11.2] - 2026-12-02
 

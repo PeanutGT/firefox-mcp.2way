@@ -51,9 +51,9 @@ npm test                  # watch mode
 
 See [docs/testing.md](docs/testing.md) for full details on running specific test suites, the e2e scenario coverage, and known issues.
 
-## CI and Release
+## CI
 
-GitHub Actions for CI, Release, and npm publish are included. See [docs/ci-and-release.md](docs/ci-and-release.md) for details and required secrets.
+GitHub Actions run the checks and all tests on every push to `main`. Pull requests get the checks and unit tests; add the `run-integration` label to run all tests.
 
 ## Code of Conduct
 

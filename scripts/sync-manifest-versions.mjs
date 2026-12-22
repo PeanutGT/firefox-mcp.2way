@@ -18,17 +18,7 @@ const setVersion = (doc) => ({ ...doc, version });
 
 /** Each entry maps a file to the update it needs, since several carry the version more than once. */
 const targets = [
-  ['plugin.json', setVersion],
-  ['gemini-extension.json', setVersion],
   ['manifest.mcpb.json', setVersion],
-  [
-    'server.json',
-    (doc) => ({
-      ...doc,
-      version,
-      packages: doc.packages.map((pkg) => ({ ...pkg, version })),
-    }),
-  ],
   [
     'package-lock.json',
     (doc) => ({

@@ -240,7 +240,7 @@ export function parseArguments(version: string, argv = process.argv, includePriv
   const { enablePrivilegedContext: _, ...rest } = cliOptions;
   const options = includePrivileged ? cliOptions : rest;
   const yargsInstance = yargs(hideBin(argv))
-    .scriptName('npx @mozilla/firefox-mcp@latest')
+    .scriptName('node dist/index.js')
     .options(options)
     .example([
       [
