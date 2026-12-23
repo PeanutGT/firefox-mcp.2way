@@ -8,6 +8,7 @@ if (!globalThis.firefoxMcp2way) {
   const MAX_LABEL_CHARS = 100;
   const MAX_TEXT_CHARS = 4000;
   const MAX_OPTIONS = 15;
+  const MAX_CONTENT_CHARS = 200000;
   const INTERACTIVE_SELECTOR = [
     'a[href]',
     'button',
@@ -193,6 +194,114 @@ if (!globalThis.firefoxMcp2way) {
     return root.innerText ?? root.textContent ?? '';
   }
 
+  const BLOCK_TAGS = new Set(
+    'address article aside details div dl dt dd figure footer header main nav p section'.split(' ')
+  );
+
+  /** Convert the visible content of root to Markdown, leaving out what matches `exclude`. */
+  function toMarkdown(root, exclude) {
+    const inline = (el) => clean(children(el));
+    const block = (text) => `\n\n${text}\n\n`;
+
+    function children(el) {
+      return Array.from(el.childNodes, render).join('');
+    }
+
+    function list(el, ordered) {
+      let number = el.start ?? 1;
+      const items = Array.from(el.children)
+        .filter((item) => tagOf(item) === 'li')
+        .map((item) => {
+          const marker = ordered ? `${number++}. ` : '- ';
+          const body = tidy(children(item)).replace(/\n\n(?=\s*(-|\d+\.) )/g, '\n');
+          return marker + body.replace(/\n(?=.)/g, `\n${' '.repeat(marker.length)}`);
+        });
+      return block(items.join('\n'));
+    }
+
+    function table(el) {
+      const rows = Array.from(el.rows, (row) =>
+        Array.from(row.cells, (cell) => inline(cell).replaceAll('|', '\\|'))
+      );
+      if (rows.length === 0) {
+        return '';
+      }
+      const lines = rows.map((cells) => `| ${cells.join(' | ')} |`);
+      lines.splice(1, 0, `|${' --- |'.repeat(rows[0].length)}`);
+      return block(lines.join('\n'));
+    }
+
+    function render(node) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        return node.data.replace(/\s+/g, ' ');
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE || (exclude && node.matches(exclude))) {
+        return '';
+      }
+      const tag = tagOf(node);
+      if (tag === 'br') {
+        return '\n';
+      }
+      if (node.dataset?.math) {
+        return `$${node.dataset.math}$`;
+      }
+      if (['script', 'style', 'template'].includes(tag) || !node.checkVisibility()) {
+        return '';
+      }
+      if (/^h[1-6]$/.test(tag)) {
+        return block(`${'#'.repeat(Number(tag[1]))} ${inline(node)}`);
+      }
+      switch (tag) {
+        case 'pre': {
+          const code = node.textContent.replace(/\n$/, '');
+          const fence = '`'.repeat(
+            Math.max(3, ...(code.match(/`+/g) ?? []).map((m) => m.length + 1))
+          );
+          const language = /language-([\w+#-]+)/.exec(node.querySelector('code')?.className ?? '');
+          return block(`${fence}${language?.[1] ?? ''}\n${code}\n${fence}`);
+        }
+        case 'ul':
+        case 'ol':
+          return list(node, tag === 'ol');
+        case 'table':
+          return table(node);
+        case 'hr':
+          return block('---');
+        case 'blockquote':
+          return block(tidy(children(node)).replace(/^/gm, '> '));
+        case 'code':
+          return `\`${node.textContent}\``;
+        case 'strong':
+        case 'b': {
+          const text = inline(node);
+          return text ? `**${text}**` : '';
+        }
+        case 'a': {
+          const text = children(node);
+          return /^https?:/.test(node.href) && clean(text)
+            ? `[${clean(text)}](${node.href})`
+            : text;
+        }
+        default:
+          return BLOCK_TAGS.has(tag) ? block(children(node)) : children(node);
+      }
+    }
+
+    /** Collapse blank lines and stray spaces, except inside code fences. */
+    function tidy(text) {
+      return text
+        .split(/(^ *(`{3,})[^\n]*\n[\s\S]*?\n *\2$)/m)
+        .filter((_, i) => i % 3 !== 2)
+        .map((part, i) =>
+          i % 2 === 1 ? part : part.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n')
+        )
+        .join('')
+        .trim();
+    }
+
+    return tidy(children(root));
+  }
+
   function assertUsable(uid, el) {
     if (!isVisible(el)) {
       throw new Error(`Element ${uid} is not visible`);
@@ -330,6 +439,43 @@ if (!globalThis.firefoxMcp2way) {
         }
       }
       return false;
+    },
+
+    /**
+     * Look up several targets at once. The first selector of a target with a
+     * visible match wins, and the last of its matches is described.
+     */
+    find({ targets }) {
+      const elements = [...walk(document.documentElement)];
+      const matches = {};
+      for (const [name, target] of Object.entries(targets)) {
+        const { selectors, notWithin, content, exclude } = target;
+        let found = [];
+        for (const selector of selectors) {
+          found = elements.filter(
+            (el) => el.matches(selector) && !(notWithin && el.closest(notWithin)) && isVisible(el)
+          );
+          if (found.length > 0) {
+            break;
+          }
+        }
+        const el = found.at(-1);
+        if (!el) {
+          matches[name] = null;
+          continue;
+        }
+        const read = {
+          markdown: () => toMarkdown(el, exclude),
+          text: () => visibleText(el),
+          allText: () => found.map(visibleText).join('\n'),
+        }[content];
+        matches[name] = {
+          uid: getUid(el),
+          disabled: el.matches(':disabled') || el.getAttribute('aria-disabled') === 'true',
+          content: read ? read().slice(0, MAX_CONTENT_CHARS) : '',
+        };
+      }
+      return { documentId, url: location.href, matches };
     },
 
     /** Area to capture, relative to the top document. */

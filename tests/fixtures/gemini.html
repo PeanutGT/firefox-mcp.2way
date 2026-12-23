@@ -1,0 +1,99 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Gemini stand-in</title>
+<style>
+  model-response,
+  message-content,
+  rich-textarea {
+    display: block;
+  }
+  [contenteditable] {
+    min-height: 20px;
+    white-space: pre-wrap;
+  }
+</style>
+<div id="top"></div>
+<div id="chat"></div>
+<div id="notices"></div>
+<rich-textarea><div contenteditable="true" role="textbox" aria-label="Enter a prompt"></div></rich-textarea>
+<button id="send" aria-label="Send message" aria-disabled="true">Send</button>
+<script>
+  const params = new URLSearchParams(location.search);
+  const $ = (selector) => document.querySelector(selector);
+  const composer = $('[contenteditable]');
+  const send = $('#send');
+  window.received = [];
+
+  if (params.has('signedout')) {
+    $('#top').innerHTML = '<a href="https://accounts.google.com/ServiceLogin?x=1">Sign in</a>';
+  }
+  if (params.has('changed')) {
+    $('rich-textarea').remove();
+  }
+  if (params.has('history')) {
+    addResponse().innerHTML = '<p>Earlier answer</p>';
+  }
+
+  if (params.has('redirect')) {
+    setTimeout(() => (location.href = params.get('redirect')), 1000);
+    $('rich-textarea').remove();
+  }
+
+  composer?.addEventListener('input', () => {
+    send.setAttribute('aria-disabled', String(composer.innerText.trim() === ''));
+  });
+
+  function addResponse() {
+    const response = document.createElement('model-response');
+    response.innerHTML =
+      '<model-thoughts><message-content>Secret thoughts</message-content></model-thoughts>' +
+      '<message-content aria-live="polite"></message-content>' +
+      '<message-actions><button>Copy answer</button></message-actions>';
+    $('#chat').append(response);
+    return response.lastElementChild.previousElementSibling;
+  }
+
+  const RICH = `
+    <h2>Title</h2><p>Some <b>bold</b> and <a href="https://example.com/">link</a>.</p>
+    <ol><li><p>one</p><ul><li>nested</li></ul></li><li>two</li></ol>
+    <div class="code-block-decoration">Python<button>Copy code</button></div>
+    <pre><code class="language-python">if a:\n\n\n    b = "\`x\`"\n</code></pre>
+    <table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>x|y</td></tr></table>
+    <p>Euler <span data-math="e^{i\\pi}">rendered</span></p><button>Share</button>`;
+
+  send.addEventListener('click', () => {
+    const prompt = composer.innerText;
+    if (send.getAttribute('aria-disabled') === 'true' || prompt.includes('IGNORE')) {
+      return;
+    }
+    received.push(prompt);
+    composer.textContent = '';
+    send.setAttribute('aria-disabled', 'true');
+    if (prompt.includes('QUOTA')) {
+      $('#notices').innerHTML =
+        '<div role="alert">You have reached your limit. Your limit resets at 5 PM.</div>';
+      return;
+    }
+    history.pushState(null, '', location.pathname.replace(/\/app.*/, '/app/abc123'));
+    send.setAttribute('aria-label', 'Stop response');
+    const content = addResponse();
+    const finish = () => send.setAttribute('aria-label', 'Send message');
+    if (prompt.includes('ENDLESS')) {
+      content.textContent = 'Partial answer';
+    } else if (prompt.includes('RICH')) {
+      content.innerHTML = RICH;
+      finish();
+    } else if (prompt.includes('LONG')) {
+      content.textContent = 'x'.repeat(5000);
+      finish();
+    } else {
+      // Pauses for longer than the stability window of the tests while still generating.
+      setTimeout(() => (content.innerHTML = '<p>First part</p>'), 300);
+      setTimeout(() => {
+        content.innerHTML = '<p>First part</p><p>Reply to: </p>';
+        content.lastChild.append(prompt);
+        finish();
+      }, 2500);
+    }
+  });
+</script>

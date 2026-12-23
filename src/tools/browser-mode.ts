@@ -79,7 +79,7 @@ export const handleGetBrowserStatus = defineToolHandler<typeof getBrowserStatusT
 
 export const module = defineModule({
   name: 'mode',
-  description: "Choose between the user's everyday Firefox and a separate clean one.",
+  description: "Choose the user's everyday Firefox or a clean one.",
   tools: [
     [switchBrowserModeTool, handleSwitchBrowserMode, { supportsAttachedMode: true }],
     [getBrowserStatusTool, handleGetBrowserStatus, { supportsAttachedMode: true }],

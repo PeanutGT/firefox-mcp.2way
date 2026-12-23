@@ -492,6 +492,7 @@ const COMMANDS = {
   snapshot: pageCommand('snapshot'),
   pageText: pageCommand('pageText'),
   isPresent: pageCommand('isPresent'),
+  find: pageCommand('find'),
   fill: pageCommand('fill'),
 };
 

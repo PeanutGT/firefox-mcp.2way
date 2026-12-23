@@ -4,25 +4,15 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { join, resolve } from 'node:path';
-import { zipSync } from 'fflate';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FirefoxClient } from '@/firefox/index.js';
-import { closeFirefox, createTestFirefox, fixturesPath, waitFor } from '../../helpers/firefox.js';
+import { freePort, startFirefoxWithExtension } from '../../helpers/attached.js';
+import { closeFirefox, fixturesPath, waitFor } from '../../helpers/firefox.js';
 import { startMcpServer, type McpTestServer } from '../../helpers/mcp.js';
-
-const extensionDir = resolve(fixturesPath, '../../extension');
-
-async function freePort(): Promise<number> {
-  const server = createServer();
-  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
-  const { port } = server.address() as AddressInfo;
-  await new Promise((done) => server.close(done));
-  return port;
-}
 
 describe('attached mode', () => {
   let web: Server;
@@ -72,37 +62,7 @@ describe('attached mode', () => {
     process.env.EXTENSION_BLOCKED_DOMAINS = 'localhost';
     mcp = await startMcpServer(['--browser-mode', 'attached']);
 
-    firefox = await createTestFirefox({ env: { MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1' } });
-    const files = readdirSync(extensionDir);
-    const xpi = join(mcp.home, 'extension.xpi');
-    writeFileSync(
-      xpi,
-      zipSync(Object.fromEntries(files.map((f) => [f, readFileSync(join(extensionDir, f))])))
-    );
-    const { extension } = await firefox.sendBiDiCommand('webExtension.install', {
-      extensionData: { type: 'archivePath', path: xpi },
-    });
-    const { contexts } = await firefox.sendBiDiCommand('browsingContext.getTree', {
-      'moz:scope': 'chrome',
-      maxDepth: 0,
-    });
-    const host = await firefox
-      .getBidi()
-      .callFunction(
-        contexts[0].context,
-        '(id) => WebExtensionPolicy.getByID(id).mozExtensionHostname',
-        [{ type: 'string', value: extension }]
-      );
-    optionsUrl = `moz-extension://${String(host)}/options.html`;
-    await firefox.navigate(optionsUrl);
-    await waitFor(async () => (await firefox.evaluate('document.readyState')) === 'complete');
-    // The extension saves a random secret on its first run, which would overwrite this one.
-    await waitFor(async () =>
-      Boolean(await firefox.evaluate("browser.storage.local.get('secret').then((s) => s.secret)"))
-    );
-    await firefox.evaluate(
-      `browser.storage.local.set({ port: ${port}, secret: ${JSON.stringify(secret)} })`
-    );
+    ({ firefox, optionsUrl } = await startFirefoxWithExtension(mcp.home, { port, secret }));
   });
 
   afterAll(async () => {

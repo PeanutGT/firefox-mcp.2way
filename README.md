@@ -107,10 +107,13 @@ Then try: **"Open example.com and tell me what I can click."**
 | Reading | `take_snapshot`, `get_page_text`, `screenshot_page`, `screenshot_by_uid` |
 | Acting | `click_by_uid`, `fill_by_uid`, `fill_form_by_uid` |
 | Mode | `switch_browser_mode`, `get_browser_status` |
+| Gemini | `ask_gemini_web`, `get_gemini_web_status` |
 
 All other tools, such as `evaluate_script`, `press_key`, and the console and network tools, need `new` mode. See the [full tool reference](docs/tools.md).
 
 **You can keep browsing.** Claude stays on the tab it selected while you use others. Opening or selecting a tab does bring it to the front.
+
+**Asking Gemini.** `ask_gemini_web` types a question into your signed-in gemini.google.com tab and returns only the answer. It handles one question at a time, never retries, and leaves a draft you were typing alone. Keep the tab visible while it answers, as Firefox slows down hidden tabs. If Google changes the page, `get_gemini_web_status` shows which parts are no longer recognized, and the selectors to update are in `src/gemini/selectors.ts`.
 
 ## Settings
 

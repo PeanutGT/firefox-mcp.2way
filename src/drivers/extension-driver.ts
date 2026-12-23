@@ -20,6 +20,38 @@ const WAIT_POLL_MS = 200;
 const NO_SELECTION_MESSAGE =
   'No page selected, or the selected tab was closed. Use list_pages and select_page.';
 
+export interface FindTarget {
+  /** In order of preference. The first one with a visible match is used. */
+  selectors: readonly string[];
+  /** Ignore matches inside elements matching this selector. */
+  notWithin?: string;
+  /** What to read: the last match as Markdown or text, or the text of all matches. */
+  content?: 'markdown' | 'text' | 'allText';
+  /** Leave descendants matching this selector out of the Markdown. */
+  exclude?: string;
+}
+
+export interface FoundElement {
+  uid: string;
+  disabled: boolean;
+  content: string;
+}
+
+export interface FindResult<N extends string = string> {
+  documentId: string;
+  url: string;
+  matches: Record<N, FoundElement | null>;
+}
+
+/** Acts on a given tab, whichever tab is selected. */
+export interface AttachedTab {
+  activate(): Promise<void>;
+  navigate(url: string): Promise<void>;
+  find<N extends string>(targets: Record<N, FindTarget>): Promise<FindResult<N>>;
+  click(uid: string, documentId: string): Promise<void>;
+  fill(uid: string, documentId: string, value: string): Promise<void>;
+}
+
 export interface ExtensionDriverOptions {
   port: number;
   secret: string | undefined;
@@ -240,6 +272,22 @@ export class ExtensionDriver implements BrowserDriver {
     }
   }
 
+  getTab(tabId: number): AttachedTab {
+    const send = (method: string, params: Record<string, unknown> = {}, timeoutMs?: number) =>
+      this.sendToTab(tabId, method, params, timeoutMs);
+    return {
+      activate: async () => void (await send('switchTab', {}, NAVIGATION_TIMEOUT_MS)),
+      navigate: async (url) => {
+        await this.guard('navigate', url, { url });
+        await this.send('navigate', { tabId, url }, NAVIGATION_TIMEOUT_MS);
+      },
+      find: async <N extends string>(targets: Record<N, FindTarget>) =>
+        (await send('find', { targets })) as FindResult<N>,
+      click: async (uid, documentId) => void (await send('click', { uid, documentId })),
+      fill: async (uid, documentId, value) => void (await send('fill', { uid, documentId, value })),
+    };
+  }
+
   private async getSelectedTabInfo(): Promise<TabInfo> {
     const { tabs, selectedIdx } = await this.listTabs();
     const tab = tabs.find(({ index }) => index === selectedIdx);
@@ -271,9 +319,22 @@ export class ExtensionDriver implements BrowserDriver {
     params: Record<string, unknown> = {},
     timeoutMs?: number
   ): Promise<unknown> {
-    const tabId = await this.requireSelectedTab();
+    return await this.sendToTab(await this.requireSelectedTab(), method, params, timeoutMs);
+  }
+
+  private async sendToTab(
+    tabId: number,
+    method: string,
+    params: Record<string, unknown>,
+    timeoutMs?: number
+  ): Promise<unknown> {
     if (!this.options.guard.isEmpty()) {
-      await this.guard(method, await this.getCurrentUrl(), params);
+      const { tabs } = await this.listTabs();
+      const tab = tabs.find(({ index }) => index === tabId);
+      if (!tab) {
+        throw new Error(NO_SELECTION_MESSAGE);
+      }
+      await this.guard(method, tab.url, params);
     }
     return await this.send(method, { ...params, tabId }, timeoutMs);
   }
