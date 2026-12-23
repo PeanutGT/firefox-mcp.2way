@@ -26,7 +26,7 @@ export const CLOSE_REPLACED = 4409;
 
 const NOT_CONNECTED_MESSAGE =
   'The Firefox extension is not connected. Check that Firefox is running, that the ' +
-  '"Firefox MCP 2way" extension is loaded and enabled (about:debugging or about:addons), and ' +
+  '"MCP 2way" extension is loaded and enabled (about:debugging or about:addons), and ' +
   'that its options page shows the same port and secret as EXTENSION_PORT and EXTENSION_SECRET. ' +
   'The server did not fall back to another browser mode.';
 

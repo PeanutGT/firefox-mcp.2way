@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Firefox MCP 2way",
+  "name": "MCP 2way",
   "version": "0.1.0",
   "description": "Lets a local MCP server read and control the tabs of this Firefox.",
   "browser_specific_settings": {
