@@ -20,6 +20,8 @@ import {
 const POLL_MS = 500;
 const PAGE_READY_TIMEOUT_MS = 20_000;
 const SEND_READY_TIMEOUT_MS = 5_000;
+/** Firefox needs a moment to notice that a window was uncovered. */
+const VISIBLE_TIMEOUT_MS = 3_000;
 /** How long the question may stay in the composer after the click before it counts as not sent. */
 const SEND_ACCEPTED_TIMEOUT_MS = 10_000;
 
@@ -32,6 +34,7 @@ export type GeminiErrorCode =
   | 'TIMEOUT'
   | 'BUSY_LOCKED'
   | 'DRAFT_PRESENT'
+  | 'WINDOW_HIDDEN'
   | 'INVALID_ARGUMENT'
   | 'UNEXPECTED_ERROR';
 
@@ -50,6 +53,7 @@ export interface AskOptions {
   prompt: string;
   newChat: boolean;
   openIfMissing: boolean;
+  showWindow: boolean;
   timeoutMs: number;
   stabilityMs: number;
 }
@@ -160,6 +164,35 @@ async function waitForComposer(
   return { page, composer };
 }
 
+/**
+ * Firefox pauses hidden pages. Gemini then shows the question as sent, but
+ * does not send it, and never answers.
+ */
+function assertVisible(page: Page): void {
+  if (!page.visible) {
+    throw new GeminiError(
+      'WINDOW_HIDDEN',
+      'Firefox is minimized or covered by other windows, where Gemini does not answer. ' +
+        'Nothing was sent. Uncover a part of its window, or set show_window to true to bring it to the front.'
+    );
+  }
+}
+
+async function ensureVisible(tab: AttachedTab, showWindow: boolean): Promise<void> {
+  let page = await waitForPage(tab, POLL_MS, ({ visible }) => visible);
+  if (typeof page.visible !== 'boolean') {
+    throw new GeminiError(
+      'UNEXPECTED_ERROR',
+      'The Firefox extension is older than 0.3.0. Reload it in about:debugging.'
+    );
+  }
+  if (!page.visible && showWindow) {
+    await tab.showWindow();
+    page = await waitForPage(tab, VISIBLE_TIMEOUT_MS, ({ visible }) => visible);
+  }
+  assertVisible(page);
+}
+
 function assertIdle({ page, composer }: { page: Page; composer: FoundElement }): void {
   if (page.matches.stop) {
     throw new GeminiError('BUSY_LOCKED', 'Gemini is still answering another question in this tab.');
@@ -261,7 +294,13 @@ async function waitForAnswer(
     if (now >= deadline) {
       throw notice && text === ''
         ? new GeminiError('QUOTA_REACHED', notice)
-        : new GeminiError('TIMEOUT', 'Gemini did not finish answering in time.', text);
+        : new GeminiError(
+            'TIMEOUT',
+            page.visible
+              ? 'Gemini did not finish answering in time.'
+              : 'Gemini did not finish answering, as the Firefox window was hidden meanwhile.',
+            text
+          );
     }
     await sleep(Math.min(POLL_MS, deadline - now));
   }
@@ -276,8 +315,8 @@ export async function askGemini(
   const remaining = (max: number) => Math.max(0, Math.min(max, deadline - Date.now()));
 
   const tab = await openTab(driver, options.openIfMissing);
-  // Firefox slows down hidden tabs, and Gemini may not render its answer there.
   await tab.activate();
+  await ensureVisible(tab, options.showWindow);
   let ready = await waitForComposer(tab, remaining(PAGE_READY_TIMEOUT_MS));
   progress.url = ready.page.url;
   assertIdle(ready);
@@ -296,6 +335,7 @@ export async function askGemini(
       options.prompt,
       remaining(SEND_READY_TIMEOUT_MS)
     );
+    assertVisible(page);
     progress.promptSent = true;
     await tab.click(send.uid, page.documentId);
     return await waitForAnswer(tab, page, options, deadline, progress);

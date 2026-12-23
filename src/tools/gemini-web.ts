@@ -47,6 +47,11 @@ export const askGeminiWebTool = {
         type: 'boolean',
         description: 'Open a Gemini tab when there is none (default: false)',
       },
+      show_window: {
+        type: 'boolean',
+        description:
+          'Bring Firefox to the front if it is minimized or covered, as Gemini only answers in a visible window. Takes the focus from the user (default: false)',
+      },
       timeout_sec: {
         type: 'number',
         description: `Longest time to wait for the answer (default: ${DEFAULT_TIMEOUT_SEC}, max: ${MAX_TIMEOUT_SEC})`,
@@ -67,7 +72,7 @@ export const askGeminiWebTool = {
 export const getGeminiWebStatusTool = {
   name: 'get_gemini_web_status',
   description:
-    'Check whether ask_gemini_web can be used, without sending anything to Gemini: connection, tab, sign-in, usage limit notice, and which parts of the page were recognized.',
+    'Check whether ask_gemini_web can be used, without sending anything to Gemini: connection, tab, sign-in, visibility, usage limit notice, and which parts of the page were recognized.',
   annotations: {
     readOnlyHint: true,
   },
@@ -167,6 +172,7 @@ export const handleAskGeminiWeb = defineToolHandler<typeof askGeminiWebTool>(
           prompt,
           newChat: args.new_chat ?? false,
           openIfMissing: args.open_if_missing ?? false,
+          showWindow: args.show_window ?? false,
           timeoutMs: timeoutSec * 1000,
           stabilityMs,
         },
@@ -203,6 +209,7 @@ export const handleGetGeminiWebStatus = defineToolHandler<typeof getGeminiWebSta
         conversation_url: page.url,
         signed_in: !isSignedOut(page),
         busy: asking || stop !== null,
+        page_visible: page.visible,
         quota_notice: quotaNotice(page) || null,
         recognized: {
           composer: composer !== null,

@@ -40,12 +40,16 @@ export interface FoundElement {
 export interface FindResult<N extends string = string> {
   documentId: string;
   url: string;
+  /** False if the tab is in the background, or its window is minimized or covered. */
+  visible: boolean;
   matches: Record<N, FoundElement | null>;
 }
 
 /** Acts on a given tab, whichever tab is selected. */
 export interface AttachedTab {
   activate(): Promise<void>;
+  /** Bring the window to the front, over other programs if the system allows it. */
+  showWindow(): Promise<void>;
   navigate(url: string): Promise<void>;
   find<N extends string>(targets: Record<N, FindTarget>): Promise<FindResult<N>>;
   click(uid: string, documentId: string): Promise<void>;
@@ -277,6 +281,7 @@ export class ExtensionDriver implements BrowserDriver {
       this.sendToTab(tabId, method, params, timeoutMs);
     return {
       activate: async () => void (await send('switchTab', {}, NAVIGATION_TIMEOUT_MS)),
+      showWindow: async () => void (await send('showWindow')),
       navigate: async (url) => {
         await this.guard('navigate', url, { url });
         await this.send('navigate', { tabId, url }, NAVIGATION_TIMEOUT_MS);

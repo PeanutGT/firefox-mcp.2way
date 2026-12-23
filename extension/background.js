@@ -425,6 +425,16 @@ const COMMANDS = {
       : activate());
   },
 
+  /** Bring the window of a tab to the front. */
+  async showWindow({ tabId }) {
+    const { windowId } = await getTab(tabId);
+    const { state } = await browser.windows.get(windowId);
+    await browser.windows.update(windowId, {
+      focused: true,
+      ...(state === 'minimized' && { state: 'normal' }),
+    });
+  },
+
   async openTab({ url, wait }) {
     const { id: tabId } = await browser.tabs.create({ url: 'about:blank' });
     try {

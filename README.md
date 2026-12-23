@@ -113,7 +113,7 @@ All other tools, such as `evaluate_script`, `press_key`, and the console and net
 
 **You can keep browsing.** Claude stays on the tab it selected while you use others. Opening or selecting a tab does bring it to the front.
 
-**Asking Gemini.** `ask_gemini_web` types a question into your signed-in gemini.google.com tab and returns only the answer. It handles one question at a time, never retries, and leaves a draft you were typing alone. Keep the tab visible while it answers, as Firefox slows down hidden tabs. If Google changes the page, `get_gemini_web_status` shows which parts are no longer recognized, and the selectors to update are in `src/gemini/selectors.ts`.
+**Asking Gemini.** `ask_gemini_web` types a question into your signed-in gemini.google.com tab and returns only the answer. It handles one question at a time, never retries, and leaves a draft you were typing alone. Gemini only answers in a visible window: if Firefox is minimized or completely covered, nothing is sent and the tool returns `WINDOW_HIDDEN`. Leave a part of the window uncovered, or pass `show_window` to bring it to the front. If Google changes the page, `get_gemini_web_status` shows which parts are no longer recognized, and the selectors to update are in `src/gemini/selectors.ts`.
 
 ## Settings
 

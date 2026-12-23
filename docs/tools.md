@@ -772,6 +772,7 @@ Parameters:
 - `prompt` (string, required) - Question to send, up to 30000 characters
 - `new_chat` (boolean, optional) - Start a new conversation instead of continuing the open one (default: false)
 - `open_if_missing` (boolean, optional) - Open a Gemini tab when there is none (default: false)
+- `show_window` (boolean, optional) - Bring Firefox to the front if it is minimized or covered, as Gemini only answers in a visible window. Takes the focus from the user (default: false)
 - `timeout_sec` (number, optional) - Longest time to wait for the answer (default: 120, max: 600)
 - `stability_ms` (number, optional) - How long the answer must stay unchanged to count as complete (default: 2500)
 - `max_chars` (number, optional) - Longest answer to return (default: 8000, max: 30000)
@@ -780,6 +781,6 @@ Parameters:
 
 _Read-only._
 
-Check whether ask_gemini_web can be used, without sending anything to Gemini: connection, tab, sign-in, usage limit notice, and which parts of the page were recognized.
+Check whether ask_gemini_web can be used, without sending anything to Gemini: connection, tab, sign-in, visibility, usage limit notice, and which parts of the page were recognized.
 
 No parameters.

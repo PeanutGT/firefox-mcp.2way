@@ -21,6 +21,7 @@ const askArgs = (args: {
   prompt: string;
   new_chat?: boolean;
   open_if_missing?: boolean;
+  show_window?: boolean;
   timeout_sec?: number;
   stability_ms?: number;
   max_chars?: number;
@@ -140,6 +141,25 @@ describe('Gemini tools', () => {
     await mcp.callTool('new_page', { url: `${baseUrl}/u/1/app/old?history` });
     const result = await ask({ prompt: 'LONG', new_chat: true });
     expect(result.conversation_url).toBe(`${baseUrl}/u/1/app/abc123`);
+  });
+
+  it('sends nothing from a hidden window, unless it may bring it to the front', async () => {
+    await open();
+    const { contexts } = await firefox.sendBiDiCommand('browsingContext.getTree', {
+      'moz:scope': 'chrome',
+      maxDepth: 0,
+    });
+    await firefox.getBidi().callFunction(contexts[0].context, '() => window.minimize()', []);
+    await expect.poll(async () => (await status()).page_visible).toBe(false);
+
+    expect(await ask({ prompt: 'hello' })).toMatchObject({
+      error_code: 'WINDOW_HIDDEN',
+      prompt_sent: false,
+    });
+    expect(await inPage("document.querySelectorAll('model-response').length")).toBe(0);
+
+    expect(await ask({ prompt: 'hello', show_window: true })).toMatchObject({ status: 'ok' });
+    expect((await status()).page_visible).toBe(true);
   });
 
   it('reports the usage limit', async () => {

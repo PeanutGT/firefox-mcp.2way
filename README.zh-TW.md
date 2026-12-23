@@ -86,7 +86,7 @@ npm run build
 - 支援的工具：`list_pages`、`new_page`、`navigate_page`、`navigate_history`、`select_page`、`close_page`、`take_snapshot`、`get_page_text`、`wait_for`、`click_by_uid`、`fill_by_uid`、`fill_form_by_uid`、`screenshot_page`、`screenshot_by_uid`、`ask_gemini_web`、`get_gemini_web_status`。其他工具（console、network、`evaluate_script`、`press_key` 等）只能在 `new` 模式使用，呼叫時會回報錯誤。
 - 分頁編號是 Firefox 的分頁 ID，不是順序。你移動或關閉分頁時，編號仍指向同一個分頁。
 - 工具固定作用在選取的分頁，你可以同時瀏覽其他分頁。`new_page` 與 `select_page` 會把該分頁切到前景。
-- `ask_gemini_web` 會在你已登入的 gemini.google.com 分頁送出問題，只回傳答案。一次只處理一題、不會自動重試，輸入框已有草稿時不會覆寫。回答期間請讓該分頁保持可見，因為 Firefox 會降低隱藏分頁的執行頻率。網頁改版時，先用 `get_gemini_web_status` 看哪些部分無法辨識，再更新 `src/gemini/selectors.ts`。
+- `ask_gemini_web` 會在你已登入的 gemini.google.com 分頁送出問題，只回傳答案。一次只處理一題、不會自動重試，輸入框已有草稿時不會覆寫。Gemini 只在看得見的視窗中回答：Firefox 最小化或被完全蓋住時不會送出問題，並回傳 `WINDOW_HIDDEN`。請讓視窗露出一部分，或用 `show_window` 把它叫到前面。網頁改版時，先用 `get_gemini_web_status` 看哪些部分無法辨識，再更新 `src/gemini/selectors.ts`。
 - 點擊與輸入是由腳本產生的事件。少數只接受真實使用者操作的網站功能可能沒有反應。
 - 無法存取 `about:` 頁面、addons.mozilla.org 等 Firefox 禁止擴充功能存取的頁面，也無法讀取跨來源 iframe 的內容與處理 alert 對話框。
 - 擴充功能同時只服務一個 MCP Server。多個用戶端都設定了本伺服器時，先使用 `attached` 的那個會占用連接埠，其他的會收到連接埠已被使用的錯誤，直到前者關閉。

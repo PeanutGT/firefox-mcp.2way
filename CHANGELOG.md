@@ -12,7 +12,7 @@ Changes of Firefox MCP 2way, based on Mozilla's firefox-mcp 0.11.2. The entries 
 ### Added
 - New `attached` browser mode, which controls the everyday Firefox of the user through the Firefox extension in `extension/`
 - New `switch_browser_mode` and `get_browser_status` tools
-- New `ask_gemini_web` and `get_gemini_web_status` tools in the `gemini` module, which ask the Gemini web app a question in the everyday Firefox of the user. They need version 0.2.0 of the extension
+- New `ask_gemini_web` and `get_gemini_web_status` tools in the `gemini` module, which ask the Gemini web app a question in the everyday Firefox of the user. They need version 0.3.0 of the extension
 - New `--browser-mode` and `--extension-port` options, and the `BROWSER_MODE`, `EXTENSION_PORT`, `EXTENSION_SECRET` and `EXTENSION_BLOCKED_DOMAINS` environment variables
 
 ### Changed

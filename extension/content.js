@@ -475,7 +475,8 @@ if (!globalThis.firefoxMcp2way) {
           content: read ? read().slice(0, MAX_CONTENT_CHARS) : '',
         };
       }
-      return { documentId, url: location.href, matches };
+      const visible = document.visibilityState === 'visible';
+      return { documentId, url: location.href, visible, matches };
     },
 
     /** Area to capture, relative to the top document. */
