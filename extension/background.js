@@ -398,6 +398,8 @@ async function callPage(tabId, method, params = {}) {
   return answer.result;
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 const pageCommand =
   (method) =>
   ({ tabId, ...params }) =>
@@ -429,9 +431,20 @@ const COMMANDS = {
   async showWindow({ tabId }) {
     const { windowId } = await getTab(tabId);
     const { state } = await browser.windows.get(windowId);
+    const isVisible = async () => (await callPage(tabId, 'find', { targets: {} })).visible;
+    if (state !== 'minimized') {
+      await browser.windows.update(windowId, { focused: true });
+      await sleep(500);
+      if (await isVisible()) {
+        return;
+      }
+      // Windows does not let a program in the background raise its window, but
+      // a window which is restored comes to the front.
+      await browser.windows.update(windowId, { state: 'minimized' });
+    }
     await browser.windows.update(windowId, {
+      state: state === 'minimized' ? 'normal' : state,
       focused: true,
-      ...(state === 'minimized' && { state: 'normal' }),
     });
   },
 

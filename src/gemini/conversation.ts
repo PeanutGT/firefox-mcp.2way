@@ -183,7 +183,7 @@ async function ensureVisible(tab: AttachedTab, showWindow: boolean): Promise<voi
   if (typeof page.visible !== 'boolean') {
     throw new GeminiError(
       'UNEXPECTED_ERROR',
-      'The Firefox extension is older than 0.3.0. Reload it in about:debugging.'
+      'The MCP 2way extension in Firefox is older than 0.3.0. Install the new version.'
     );
   }
   if (!page.visible && showWindow) {
