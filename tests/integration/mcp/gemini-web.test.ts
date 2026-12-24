@@ -52,7 +52,11 @@ describe('Gemini tools', () => {
   };
 
   beforeAll(async () => {
-    web = createServer((_request, response) => {
+    web = createServer((request, response) => {
+      if (request.url === '/slow') {
+        setTimeout(() => response.end(), 1500);
+        return;
+      }
       response.setHeader('content-type', 'text/html');
       response.end(readFileSync(join(fixturesPath, 'gemini.html')));
     });
@@ -141,6 +145,11 @@ describe('Gemini tools', () => {
     await mcp.callTool('new_page', { url: `${baseUrl}/u/1/app/old?history` });
     const result = await ask({ prompt: 'LONG', new_chat: true });
     expect(result.conversation_url).toBe(`${baseUrl}/u/1/app/abc123`);
+  });
+
+  it('sends the question of a new chat only once the page has started', async () => {
+    await mcp.callTool('new_page', { url: `${baseUrl}/u/2/app` });
+    expect(await ask({ prompt: 'LONG', new_chat: true })).toMatchObject({ status: 'ok' });
   });
 
   it('sends nothing from a hidden window, unless it may bring it to the front', async () => {

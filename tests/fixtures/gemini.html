@@ -24,6 +24,13 @@
   const send = $('#send');
   window.received = [];
 
+  // Like the real page, account 2 shows the prompt box before it can send.
+  let started = !location.pathname.startsWith('/u/2/');
+  if (!started) {
+    $('#top').innerHTML = '<img src="/slow" alt="" />';
+    addEventListener('load', () => setTimeout(() => (started = true), 1000));
+  }
+
   if (params.has('signedout')) {
     $('#top').innerHTML = '<a href="https://accounts.google.com/ServiceLogin?x=1">Sign in</a>';
   }
@@ -69,6 +76,10 @@
     received.push(prompt);
     composer.textContent = '';
     send.setAttribute('aria-disabled', 'true');
+    if (!started) {
+      send.setAttribute('aria-label', 'Stop response');
+      return;
+    }
     if (prompt.includes('QUOTA')) {
       $('#notices').innerHTML =
         '<div role="alert">You have reached your limit. Your limit resets at 5 PM.</div>';

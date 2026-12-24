@@ -50,7 +50,7 @@ export interface AttachedTab {
   activate(): Promise<void>;
   /** Bring the window to the front, over other programs if the system allows it. */
   showWindow(): Promise<void>;
-  navigate(url: string): Promise<void>;
+  navigate(url: string, wait?: BrowsingContext.ReadinessState): Promise<void>;
   find<N extends string>(targets: Record<N, FindTarget>): Promise<FindResult<N>>;
   click(uid: string, documentId: string): Promise<void>;
   fill(uid: string, documentId: string, value: string): Promise<void>;
@@ -282,9 +282,9 @@ export class ExtensionDriver implements BrowserDriver {
     return {
       activate: async () => void (await send('switchTab', {}, NAVIGATION_TIMEOUT_MS)),
       showWindow: async () => void (await send('showWindow')),
-      navigate: async (url) => {
+      navigate: async (url, wait) => {
         await this.guard('navigate', url, { url });
-        await this.send('navigate', { tabId, url }, NAVIGATION_TIMEOUT_MS);
+        await this.send('navigate', { tabId, url, wait }, NAVIGATION_TIMEOUT_MS);
       },
       find: async <N extends string>(targets: Record<N, FindTarget>) =>
         (await send('find', { targets })) as FindResult<N>,

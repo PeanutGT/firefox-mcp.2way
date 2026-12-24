@@ -2,6 +2,7 @@
  * Asks one question in the Gemini web app, in a tab of the user's Firefox.
  */
 
+import { ReadinessState } from '../firefox/bidi.js';
 import type {
   AttachedTab,
   ExtensionDriver,
@@ -20,6 +21,11 @@ import {
 const POLL_MS = 500;
 const PAGE_READY_TIMEOUT_MS = 20_000;
 const SEND_READY_TIMEOUT_MS = 5_000;
+/**
+ * Gemini shows its prompt box before it can send. A question sent too early
+ * looks sent, but never gets an answer.
+ */
+const PAGE_START_MS = 3_000;
 /** Firefox needs a moment to notice that a window was uncovered. */
 const VISIBLE_TIMEOUT_MS = 3_000;
 /** How long the question may stay in the composer after the click before it counts as not sent. */
@@ -119,7 +125,12 @@ async function openTab(driver: ExtensionDriver, openIfMissing: boolean): Promise
       'No Gemini tab is open. Open one, or set open_if_missing to true.'
     );
   }
-  return driver.getTab(await driver.openTab(resolveGeminiOrigin() + GEMINI_NEW_CHAT_PATH));
+  const tabId = await driver.openTab(
+    resolveGeminiOrigin() + GEMINI_NEW_CHAT_PATH,
+    ReadinessState.Complete
+  );
+  await sleep(PAGE_START_MS);
+  return driver.getTab(tabId);
 }
 
 /** Poll until `isReady` accepts the page. Returns the last page read either way. */
@@ -322,7 +333,11 @@ export async function askGemini(
   assertIdle(ready);
   if (options.newChat) {
     const account = GEMINI_ACCOUNT_PREFIX.exec(new URL(ready.page.url).pathname)?.[0] ?? '';
-    await tab.navigate(resolveGeminiOrigin() + account + GEMINI_NEW_CHAT_PATH);
+    await tab.navigate(
+      resolveGeminiOrigin() + account + GEMINI_NEW_CHAT_PATH,
+      ReadinessState.Complete
+    );
+    await sleep(PAGE_START_MS);
     ready = await waitForComposer(tab, remaining(PAGE_READY_TIMEOUT_MS));
     progress.url = ready.page.url;
     assertIdle(ready);
